@@ -16,6 +16,7 @@ use Yiisoft\Mailer\Event\BeforeSend;
 use Yiisoft\Mailer\FileMailer;
 use Yiisoft\Mailer\Message;
 use Yiisoft\Mailer\MessageInterface;
+use Yiisoft\Mailer\MessageSettings;
 use Yiisoft\Test\Support\EventDispatcher\SimpleEventDispatcher;
 
 use function file_get_contents;
@@ -51,6 +52,53 @@ final class FileMailerTest extends TestCase
             [BeforeSend::class, AfterSend::class],
             $eventDispatcher->getEventClasses(),
         );
+    }
+
+    public function testSendHtmlBodyOnly(): void
+    {
+        $directory = $this->prepareAndGetTempDirectory();
+        $mailer = new FileMailer($directory);
+
+        $mailer->send(
+            new Message(htmlBody: '<p>Hello, <b>World</b>!</p>'),
+        );
+        $files = glob($directory . '/*.eml');
+
+        $this->assertCount(1, $files);
+        $this->assertSame('Hello, World!', file_get_contents($files[0]));
+    }
+
+    public function testSendHtmlBodyWithCustomConverter(): void
+    {
+        $directory = $this->prepareAndGetTempDirectory();
+        $mailer = new FileMailer(
+            $directory,
+            messageSettings: new MessageSettings(
+                htmlToTextBodyConverter: static fn(string $html): string => 'custom: ' . $html,
+            ),
+        );
+
+        $mailer->send(
+            new Message(htmlBody: '<p>Hello</p>'),
+        );
+        $files = glob($directory . '/*.eml');
+
+        $this->assertCount(1, $files);
+        $this->assertSame('custom: <p>Hello</p>', file_get_contents($files[0]));
+    }
+
+    public function testSendTextBodyIsNotOverwrittenByHtmlBody(): void
+    {
+        $directory = $this->prepareAndGetTempDirectory();
+        $mailer = new FileMailer($directory);
+
+        $mailer->send(
+            new Message(textBody: 'text body', htmlBody: '<p>html body</p>'),
+        );
+        $files = glob($directory . '/*.eml');
+
+        $this->assertCount(1, $files);
+        $this->assertSame('text body', file_get_contents($files[0]));
     }
 
     public static function dataSendWithFilenameCallback(): array

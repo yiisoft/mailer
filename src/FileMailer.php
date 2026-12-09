@@ -24,6 +24,8 @@ use const DIRECTORY_SEPARATOR;
 /**
  * `FileMailer` is a mock mailer that save email messages in files instead of sending them.
  *
+ * If a message has HTML body only, it is converted to text body using {@see HtmlToTextBodyConverter}.
+ *
  * @api
  */
 final class FileMailer extends BaseMailer
@@ -66,6 +68,12 @@ final class FileMailer extends BaseMailer
 
         if (!is_dir($filepath) && !mkdir($filepath, 0777, true) && !is_dir($filepath)) {
             throw new RuntimeException(sprintf('Directory "%s" was not created.', $filepath));
+        }
+
+        $htmlBody = $message->getHtmlBody();
+        if ($message->getTextBody() === null && $htmlBody !== null) {
+            // Only text body is saved to file, so convert HTML body if no converter set in message settings.
+            $message = $message->withTextBody(HtmlToTextBodyConverter::convert($htmlBody));
         }
 
         file_put_contents($filename, $message->__toString());

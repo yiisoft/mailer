@@ -2,7 +2,7 @@
 
 ## 6.1.1 under development
 
-- no changes in this release.
+- Bug #115: Convert HTML body to text body in `FileMailer` when message has no text body (@plux96)
 
 ## 6.1.0 February 27, 2026
 
