@@ -1,6 +1,6 @@
 # Yii Mailer Change Log
 
-## 6.1.1 under development
+## 6.1.1 December 10, 2026
 
 - Chg #136: Replace Psalm with PHPStan (@vjik)
 - Enh #137: Add PHP 8.6 support (@vjik)
