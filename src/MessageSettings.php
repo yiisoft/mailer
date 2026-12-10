@@ -11,26 +11,24 @@ use DateTimeImmutable;
  *
  * @api
  *
- * @psalm-type HtmlToTextBodyConverterCallable = callable(string):string
+ * @phpstan-type HtmlToTextBodyConverterCallable = callable(string): string
  */
 final class MessageSettings
 {
     /**
-     * @var array[]|null The custom headers in format `[name => value[]]` that will be added if there are
-     * no corresponding headers in the message.
-     * @psalm-var array<string,list<string>>|null
+     * @var array<string, list<string>>|null The custom headers in format `[name => value[]]` that will be added if
+     * there are no corresponding headers in the message.
      */
     public readonly ?array $headers;
 
     /**
-     * @var array[]|null The custom headers in format `[name => value[]]` that will always be added to message.
-     * @psalm-var array<string,list<string>>|null
+     * @var array<string, list<string>>|null The custom headers in format `[name => value[]]` that will always be
+     * added to message.
      */
     public readonly ?array $overwriteHeaders;
 
     /**
-     * @var callable|null The HTML to text body converter.
-     * @psalm-var HtmlToTextBodyConverterCallable|null
+     * @var HtmlToTextBodyConverterCallable|null The HTML to text body converter.
      */
     public readonly mixed $htmlToTextBodyConverter;
 
@@ -55,23 +53,15 @@ final class MessageSettings
      * sender name in addition to email address using format: `[email => name]`.
      * @param string|string[]|null $addBcc The hidden copy receiver address(es) that will always be added to message.
      * You may also specify sender name in addition to email address using format: `[email => name]`.
-     * @param File[]|null $attachments The attached files.
-     * @param File[]|null $addAttachments The attached files that will always be added to message.
-     * @param File[]|null $embeddings The embedded files.
-     * @param File[]|null $addEmbeddings The embedded files that will always be added to message.
-     * @param array[]|null $headers The custom headers in format `[name => value|value[]]` that will be added if
-     * there are no corresponding headers in the message.
-     * @param array[]|null $overwriteHeaders The custom headers in format `[name => value|value[]]` that will always be
-     * added to message.
-     * @param callable|null $htmlToTextBodyConverter The HTML to text body converter.
-     *
-     * @psalm-param list<File>|null $attachments
-     * @psalm-param list<File>|null $addAttachments
-     * @psalm-param list<File>|null $embeddings
-     * @psalm-param list<File>|null $addEmbeddings
-     * @psalm-param array<string,string|list<string>>|null $headers
-     * @psalm-param array<string,string|list<string>>|null $overwriteHeaders
-     * @psalm-param HtmlToTextBodyConverterCallable|null $htmlToTextBodyConverter
+     * @param list<File>|null $attachments The attached files.
+     * @param list<File>|null $addAttachments The attached files that will always be added to message.
+     * @param list<File>|null $embeddings The embedded files.
+     * @param list<File>|null $addEmbeddings The embedded files that will always be added to message.
+     * @param array<string, string|list<string>>|null $headers The custom headers in format `[name => value|value[]]`
+     * that will be added if there are no corresponding headers in the message.
+     * @param array<string, string|list<string>>|null $overwriteHeaders The custom headers in format
+     * `[name => value|value[]]` that will always be added to message.
+     * @param HtmlToTextBodyConverterCallable|null $htmlToTextBodyConverter The HTML to text body converter.
      */
     public function __construct(
         public readonly ?string $charset = null,

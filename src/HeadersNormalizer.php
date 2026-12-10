@@ -10,8 +10,8 @@ namespace Yiisoft\Mailer;
 final class HeadersNormalizer
 {
     /**
-     * @psalm-param array<string,string|list<string>>|null $headers
-     * @psalm-return array<string,list<string>>|null
+     * @param array<string, string|list<string>>|null $headers
+     * @return array<string, list<string>>|null
      */
     public static function normalize(?array $headers): ?array
     {

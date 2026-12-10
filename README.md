@@ -12,8 +12,6 @@
 [![Code Coverage](https://codecov.io/gh/yiisoft/mailer/branch/master/graph/badge.svg)](https://codecov.io/gh/yiisoft/mailer)
 [![Mutation testing badge](https://img.shields.io/endpoint?style=flat&url=https%3A%2F%2Fbadge-api.stryker-mutator.io%2Fgithub.com%2Fyiisoft%2Fmailer%2Fmaster)](https://dashboard.stryker-mutator.io/reports/github.com/yiisoft/mailer/master)
 [![static analysis](https://github.com/yiisoft/mailer/workflows/static%20analysis/badge.svg)](https://github.com/yiisoft/mailer/actions?query=workflow%3A%22static+analysis%22)
-[![psalm-level](https://shepherd.dev/github/yiisoft/mailer/level.svg)](https://shepherd.dev/github/yiisoft/mailer)
-[![type-coverage](https://shepherd.dev/github/yiisoft/mailer/coverage.svg)](https://shepherd.dev/github/yiisoft/mailer)
 
 The package provides abstraction for sending emails via mailer and message interfaces. Actual mail sending is provided 
 by separate interchangeable packages.

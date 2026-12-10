@@ -315,8 +315,7 @@ interface MessageInterface extends Stringable
     public function withTextBody(?string $text): static;
 
     /**
-     * @return File[]|null
-     * @psalm-return list<File>|null
+     * @return list<File>|null
      */
     public function getAttachments(): ?array;
 
@@ -350,8 +349,7 @@ interface MessageInterface extends Stringable
     public function withoutAttachments(): static;
 
     /**
-     * @return File[]|null
-     * @psalm-return list<File>|null
+     * @return list<File>|null
      */
     public function getEmbeddings(): ?array;
 
@@ -398,7 +396,7 @@ interface MessageInterface extends Stringable
     public function getHeader(string $name): array;
 
     /**
-     * @psalm-return array<string,list<string>>|null
+     * @return array<string, list<string>>|null
      */
     public function getHeaders(): ?array;
 
@@ -419,24 +417,20 @@ interface MessageInterface extends Stringable
      * Returns a new instance with the specified custom header value.
      *
      * @param string $name The header name.
-     * @param string|string[] $value The header value or values.
+     * @param string|list<string> $value The header value or values.
      *
      * This method MUST be implemented in such a way as to retain the immutability of the message,
      * and MUST return an instance that has the new custom header value.
-     *
-     * @psalm-param string|list<string> $value
      */
     public function withHeader(string $name, string|array $value): static;
 
     /**
      * Returns a new instance with the specified custom header values.
      *
-     * @param array|null $headers The headers in format: `[name => value]`.
+     * @param array<string, string|list<string>>|null $headers The headers in format: `[name => value]`.
      *
      * This method MUST be implemented in such a way as to retain the immutability of the message,
      * and MUST return an instance that has the new custom header values.
-     *
-     * @psalm-param array<string, string|list<string>>|null $headers
      */
     public function withHeaders(?array $headers): static;
 }
