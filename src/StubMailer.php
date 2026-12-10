@@ -14,14 +14,12 @@ use function array_values;
 final class StubMailer implements MailerInterface
 {
     /**
-     * @var MessageInterface[]
-     * @psalm-var list<MessageInterface>
+     * @var list<MessageInterface>
      */
     private array $messages = [];
 
     /**
-     * @return MessageInterface[]
-     * @psalm-return list<MessageInterface>
+     * @return list<MessageInterface>
      */
     public function getMessages(): array
     {

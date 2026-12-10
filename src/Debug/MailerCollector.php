@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Yiisoft\Mailer\Debug;
 
+use DateTimeImmutable;
 use Yiisoft\Mailer\MessageInterface;
 use Yiisoft\Yii\Debug\Collector\CollectorTrait;
 use Yiisoft\Yii\Debug\Collector\SummaryCollectorInterface;
@@ -17,6 +18,9 @@ final class MailerCollector implements SummaryCollectorInterface
 {
     use CollectorTrait;
 
+    /**
+     * @var MessageInterface[]
+     */
     private array $messages = [];
 
     public function collectMessage(
@@ -25,12 +29,32 @@ final class MailerCollector implements SummaryCollectorInterface
         $this->messages[] = $message;
     }
 
+    /**
+     * @param MessageInterface[] $messages
+     */
     public function collectMessages(
         array $messages,
     ): void {
         $this->messages = array_merge($this->messages, $messages);
     }
 
+    /**
+     * @return array{}|array{
+     *     messages: array<array{
+     *         from: string[],
+     *         to: string[],
+     *         subject: string|null,
+     *         textBody: string|null,
+     *         htmlBody: string|null,
+     *         replyTo: string[],
+     *         cc: string[],
+     *         bcc: string[],
+     *         charset: string|null,
+     *         date: DateTimeImmutable|null,
+     *         raw: string,
+     *     }>,
+     * } The collected messages or an empty array when the collector is not active.
+     */
     public function getCollected(): array
     {
         if (!$this->isActive()) {
@@ -55,6 +79,10 @@ final class MailerCollector implements SummaryCollectorInterface
         ];
     }
 
+    /**
+     * @return array{}|array{total: int} The number of collected messages or an empty array when the collector is
+     * not active.
+     */
     public function getSummary(): array
     {
         if (!$this->isActive()) {

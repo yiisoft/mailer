@@ -16,8 +16,7 @@ use DateTimeInterface;
 final class Message implements MessageInterface
 {
     /**
-     * @var array[]|null
-     * @psalm-var array<string,list<string>>|null
+     * @var array<string, list<string>>|null
      */
     private ?array $headers;
 
@@ -32,13 +31,9 @@ final class Message implements MessageInterface
      * sender name in addition to email address using format: `[email => name]`.
      * @param string|string[]|null $bcc The hidden copy receiver address(es) of this message. You may also specify
      * sender name in addition to email address using format: `[email => name]`.
-     * @param File[]|null $attachments The attached files.
-     * @param File[]|null $embeddings The embedded files.
-     * @param array[]|null $headers The custom headers in format: `[name => value|value[]]`.
-     *
-     * @psalm-param list<File>|null $attachments
-     * @psalm-param list<File>|null $embeddings
-     * @psalm-param array<string,string|list<string>>|null $headers
+     * @param list<File>|null $attachments The attached files.
+     * @param list<File>|null $embeddings The embedded files.
+     * @param array<string, string|list<string>>|null $headers The custom headers in format: `[name => value|value[]]`.
      */
     public function __construct(
         private ?string $charset = null,
@@ -367,7 +362,7 @@ final class Message implements MessageInterface
     }
 
     /**
-     * @psalm-param array<string,string|list<string>>|null $headers
+     * @param array<string, string|list<string>>|null $headers
      */
     private function setHeaders(?array $headers): void
     {
