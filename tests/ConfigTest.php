@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Yiisoft\Mailer\Tests;
 
+use DateTimeImmutable;
 use LogicException;
 use PHPUnit\Framework\TestCase;
 use Throwable;
@@ -14,6 +15,7 @@ use Yiisoft\Di\ContainerConfig;
 use Yiisoft\Files\FileHelper;
 use Yiisoft\Mailer\FileMailer;
 use Yiisoft\Mailer\Message;
+use Yiisoft\Mailer\MimeMessageSerializer;
 
 use function dirname;
 
@@ -41,14 +43,14 @@ final class ConfigTest extends TestCase
 
         $fileMailer = $container->get(FileMailer::class);
 
-        $message = new Message(subject: 'Test', textBody: 'Hello');
+        $message = new Message(subject: 'Test', date: new DateTimeImmutable(), textBody: 'Hello');
         $fileMailer->send($message);
         $files = glob($runtimePath . '/mail/*.eml');
 
         $this->assertInstanceOf(FileMailer::class, $fileMailer);
         $this->assertCount(1, $files);
         $this->assertTrue(is_file($files[0]));
-        $this->assertSame((string) $message, file_get_contents($files[0]));
+        $this->assertSame((new MimeMessageSerializer())->serialize($message), file_get_contents($files[0]));
     }
 
     public function testFileMailerWithoutAliases(): void
@@ -92,14 +94,14 @@ final class ConfigTest extends TestCase
 
         $fileMailer = $container->get(FileMailer::class);
 
-        $message = new Message(subject: 'Test', textBody: 'Hello');
+        $message = new Message(subject: 'Test', date: new DateTimeImmutable(), textBody: 'Hello');
         $fileMailer->send($message);
         $files = glob($path . '/*.eml');
 
         $this->assertInstanceOf(FileMailer::class, $fileMailer);
         $this->assertCount(1, $files);
         $this->assertTrue(is_file($files[0]));
-        $this->assertSame((string) $message, file_get_contents($files[0]));
+        $this->assertSame((new MimeMessageSerializer())->serialize($message), file_get_contents($files[0]));
     }
 
     private function getDiConfig(?array $params = null): array

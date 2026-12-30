@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Yiisoft\Mailer\Tests;
 
 use Closure;
+use DateTimeImmutable;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +17,7 @@ use Yiisoft\Mailer\Event\BeforeSend;
 use Yiisoft\Mailer\FileMailer;
 use Yiisoft\Mailer\Message;
 use Yiisoft\Mailer\MessageInterface;
+use Yiisoft\Mailer\MimeMessageSerializer;
 use Yiisoft\Test\Support\EventDispatcher\SimpleEventDispatcher;
 
 use function file_get_contents;
@@ -38,6 +40,7 @@ final class FileMailerTest extends TestCase
             from: 'from@example.com',
             to: 'to@example.com',
             subject: 'test subject',
+            date: new DateTimeImmutable(),
             textBody: 'text body',
         );
 
@@ -46,7 +49,7 @@ final class FileMailerTest extends TestCase
 
         $this->assertCount(1, $files);
         $this->assertTrue(is_file($files[0]));
-        $this->assertSame((string) $message, file_get_contents($files[0]));
+        $this->assertSame((new MimeMessageSerializer())->serialize($message), file_get_contents($files[0]));
         $this->assertSame(
             [BeforeSend::class, AfterSend::class],
             $eventDispatcher->getEventClasses(),
@@ -78,6 +81,7 @@ final class FileMailerTest extends TestCase
             from: 'from@example.com',
             to: 'to@example.com',
             subject: 'test subject',
+            date: new DateTimeImmutable(),
             textBody: 'text body',
         );
 
@@ -86,7 +90,7 @@ final class FileMailerTest extends TestCase
 
         $this->assertCount(1, $files);
         $this->assertTrue(is_file($files[0]));
-        $this->assertSame((string) $message, file_get_contents($files[0]));
+        $this->assertSame((new MimeMessageSerializer())->serialize($message), file_get_contents($files[0]));
     }
 
     public static function dataInvalidFilenameCallbackProvider(): array

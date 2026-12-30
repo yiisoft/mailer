@@ -2,7 +2,8 @@
 
 ## 6.1.2 under development
 
-- no changes in this release.
+- New #135: Add `MimeMessageSerializer` that converts a message to a complete MIME message (@alizoj)
+- Enh #135: Save a complete MIME message in `FileMailer` instead of custom headers and text body only (@alizoj)
 
 ## 6.1.1 December 10, 2026
 
