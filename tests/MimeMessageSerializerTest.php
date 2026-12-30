@@ -25,6 +25,7 @@ use function max;
 use function preg_match;
 use function preg_match_all;
 use function preg_replace_callback;
+use function rawurldecode;
 use function str_repeat;
 use function str_replace;
 use function strlen;
@@ -127,6 +128,13 @@ final class MimeMessageSerializerTest extends TestCase
             EML,
             new Message(headers: ['Date' => 'Fri, 1 Jan 2027 00:00:00 +0000']),
         );
+    }
+
+    public function testCurrentDateWithEmptyCustomDateHeader(): void
+    {
+        $result = (new MimeMessageSerializer())->serialize(new Message(headers: ['Date' => [], 'X-Test' => 'a']));
+
+        $this->assertMatchesRegularExpression('/^Date: .+ [+-]\d{4}\r\nX-Test: a\r\n/', $result);
     }
 
     public function testStructureHeadersAreNotCustomizable(): void
@@ -365,6 +373,107 @@ final class MimeMessageSerializerTest extends TestCase
         );
     }
 
+    public function testLineBreaksInHeaderNamesDoNotAddHeaders(): void
+    {
+        $this->assertSerialized(
+            <<<'EML'
+            Date: Thu, 31 Dec 2026 10:00:00 +0300
+            X-Test: 1Bcc: a@example.com
+            MIME-Version: 1.0
+            Content-Type: text/plain; charset=utf-8
+            Content-Transfer-Encoding: quoted-printable
+
+
+            EML,
+            new Message(
+                date: new DateTimeImmutable(self::DATE),
+                headers: ["X-Test: 1\r\nBcc" => 'a@example.com', "Content-\r\nType" => 'text/html'],
+            ),
+        );
+    }
+
+    public function testLineBreaksInCharsetDoNotAddHeaders(): void
+    {
+        $this->assertSerialized(
+            <<<'EML'
+            Date: Thu, 31 Dec 2026 10:00:00 +0300
+            Subject: =?windows-1251Bcc: a@example.com?B?z/Do4uXy?=
+            MIME-Version: 1.0
+            Content-Type: text/plain; charset=windows-1251Bcc: a@example.com
+            Content-Transfer-Encoding: quoted-printable
+
+
+            EML,
+            new Message(
+                charset: "windows-1251\r\nBcc: a@example.com",
+                subject: "\xCF\xF0\xE8\xE2\xE5\xF2",
+                date: new DateTimeImmutable(self::DATE),
+            ),
+        );
+    }
+
+    public function testWordOfMaximumLengthInHeader(): void
+    {
+        $word = str_repeat('x', 997);
+
+        $result = (new MimeMessageSerializer())->serialize(new Message(subject: 'a ' . $word));
+
+        $this->assertStringContainsString("\r\nSubject: a\r\n $word\r\n", $result);
+    }
+
+    public function testTooLongWordInHeader(): void
+    {
+        $subject = 'a ' . str_repeat('x', 998);
+
+        $result = (new MimeMessageSerializer())->serialize(new Message(subject: $subject));
+
+        $this->assertLessThanOrEqual(76, max(array_map(strlen(...), explode("\r\n", $result))));
+        preg_match_all('/=\?utf-8\?B\?(.+?)\?=/', $result, $words);
+        $this->assertSame($subject, implode('', array_map(base64_decode(...), $words[1])));
+    }
+
+    public function testFilenameOfMaximumLength(): void
+    {
+        $name = str_repeat('x', 986);
+
+        $result = (new MimeMessageSerializer())->serialize(
+            new Message(attachments: [File::fromContent('', $name)]),
+        );
+
+        $this->assertStringContainsString("attachment;\r\n filename=\"$name\"\r\n", $result);
+        $this->assertSame(998, max(array_map(strlen(...), explode("\r\n", $result))));
+    }
+
+    public static function dataTooLongFilename(): array
+    {
+        return [
+            'one-byte characters' => [str_repeat('x', 20), str_repeat('x', 983) . '.txt'],
+            'two-byte characters' => [str_repeat('%D0%B6', 10), str_repeat('ж', 251) . '.txt'],
+        ];
+    }
+
+    #[DataProvider('dataTooLongFilename')]
+    public function testTooLongFilename(string $expectedFirstPart, string $name): void
+    {
+        $result = (new MimeMessageSerializer())->serialize(
+            new Message(attachments: [File::fromContent('', $name)]),
+        );
+
+        $this->assertStringContainsString(
+            "attachment;\r\n filename*0*=utf-8''$expectedFirstPart;\r\n filename*1*=",
+            $result,
+        );
+        $this->assertLessThanOrEqual(81, max(array_map(strlen(...), explode("\r\n", $result))));
+
+        $this->assertSame(1, preg_match('/attachment;\r\n (.+?)\r\n\r\n/s', $result, $matches));
+        $value = '';
+        foreach (explode(";\r\n ", $matches[1]) as $i => $parameter) {
+            $this->assertStringStartsWith("filename*$i*=", $parameter);
+            $value .= explode('=', $parameter)[1];
+        }
+        $this->assertSame("utf-8''" . $name, rawurldecode($value));
+    }
+
     public static function dataFilename(): array
     {
         return [
@@ -423,7 +532,8 @@ final class MimeMessageSerializerTest extends TestCase
             new Message(attachments: [File::fromContent('', null, "text/plain\r\nX-Test: 1")]),
         );
 
-        $this->assertStringContainsString("Content-Type: text/plainX-Test: 1\r\n", $result);
+        $this->assertStringContainsString("\r\nContent-Type: text/plainX-Test: 1\r\nContent-Transfer-Encoding: base64\r\n", $result);
+        $this->assertStringNotContainsString("\r\nX-Test", $result);
     }
 
     private static function multipart(string $type, int $number, string ...$parts): string

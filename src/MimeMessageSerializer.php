@@ -11,6 +11,7 @@ use RuntimeException;
 
 use function addcslashes;
 use function array_change_key_case;
+use function array_filter;
 use function array_map;
 use function base64_encode;
 use function basename;
@@ -29,6 +30,7 @@ use function rawurlencode;
 use function rtrim;
 use function str_replace;
 use function str_split;
+use function strlen;
 use function strtolower;
 use function substr;
 use function ucfirst;
@@ -45,6 +47,13 @@ use function wordwrap;
 final class MimeMessageSerializer
 {
     private const EOL = "\r\n";
+
+    /**
+     * Maximum length of a line without a line break.
+     *
+     * @see https://datatracker.ietf.org/doc/html/rfc5322#section-2.1.1
+     */
+    private const MAX_LINE_LENGTH = 998;
 
     /**
      * Headers that describe the structure of the resulting message, so they can't be customized.
@@ -73,8 +82,11 @@ final class MimeMessageSerializer
      */
     private function createHeaders(MessageInterface $message): array
     {
-        $charset = $message->getCharset() ?? 'utf-8';
-        $customHeaders = $message->getHeaders() ?? [];
+        $charset = $this->getCharset($message);
+        $customHeaders = array_filter(
+            $message->getHeaders() ?? [],
+            static fn(array $values): bool => $values !== [],
+        );
         $headers = [];
 
         $returnPath = $message->getReturnPath();
@@ -115,6 +127,7 @@ final class MimeMessageSerializer
         }
 
         foreach ($customHeaders as $name => $values) {
+            $name = $this->removeControlCharacters($name);
             if (in_array(strtolower($name), self::STRUCTURE_HEADERS, true)) {
                 continue;
             }
@@ -143,7 +156,7 @@ final class MimeMessageSerializer
      */
     private function createContent(MessageInterface $message): string
     {
-        $charset = $message->getCharset() ?? 'utf-8';
+        $charset = $this->getCharset($message);
         $text = $message->getTextBody();
         $html = $message->getHtmlBody();
         $embeddings = array_map(
@@ -198,7 +211,7 @@ final class MimeMessageSerializer
         $content = substr(quoted_printable_encode($content . self::EOL), 0, -2);
 
         return implode(self::EOL, [
-            'Content-Type: ' . $type . '; charset=' . $this->removeControlCharacters($charset),
+            'Content-Type: ' . $type . '; charset=' . $charset,
             'Content-Transfer-Encoding: quoted-printable',
             '',
             $content,
@@ -235,13 +248,26 @@ final class MimeMessageSerializer
 
     /**
      * @see https://datatracker.ietf.org/doc/html/rfc2183#section-2.3
+     * @see https://datatracker.ietf.org/doc/html/rfc2231#section-3
      * @see https://datatracker.ietf.org/doc/html/rfc2231#section-4
      */
     private function createFilenameParameter(string $name): string
     {
-        return $this->isPrintableAscii($name)
+        $parameter = $this->isPrintableAscii($name)
             ? 'filename="' . addcslashes($name, '"\\') . '"'
             : "filename*=utf-8''" . rawurlencode($name);
+
+        // The parameter is placed on its own line after a space.
+        if (strlen($parameter) < self::MAX_LINE_LENGTH) {
+            return $parameter;
+        }
+
+        $lines = [];
+        foreach (str_split($name, 20) as $i => $chunk) {
+            $lines[] = "filename*$i*=" . ($i === 0 ? "utf-8''" : '') . rawurlencode($chunk);
+        }
+
+        return implode(';' . self::EOL . ' ', $lines);
     }
 
     /**
@@ -273,7 +299,10 @@ final class MimeMessageSerializer
 
     private function createTextHeader(string $name, string $value, string $charset): string
     {
-        return $this->isPrintableAscii($value)
+        // A text can be folded at spaces only, so a too long word has to be encoded.
+        $isFoldable = preg_match('/[^ ]{' . self::MAX_LINE_LENGTH . '}/', $value) === 0;
+
+        return $isFoldable && $this->isPrintableAscii($value)
             ? wordwrap($name . ': ' . $value, 76, self::EOL . ' ')
             : $name . ': ' . $this->encodeText($value, $charset);
     }
@@ -301,6 +330,11 @@ final class MimeMessageSerializer
                 $chunks,
             ),
         );
+    }
+
+    private function getCharset(MessageInterface $message): string
+    {
+        return $this->removeControlCharacters($message->getCharset() ?? 'utf-8');
     }
 
     private function isPrintableAscii(string $value): bool
