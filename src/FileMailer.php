@@ -68,7 +68,7 @@ final class FileMailer extends BaseMailer
             throw new RuntimeException(sprintf('Directory "%s" was not created.', $filepath));
         }
 
-        file_put_contents($filename, $message->__toString());
+        file_put_contents($filename, (new MimeMessageSerializer())->serialize($message));
     }
 
     /**

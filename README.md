@@ -18,7 +18,7 @@ by separate interchangeable packages.
 
 The following mailers are available out of the box:
 
-- `FileMailer` - writes message to files instead of actually sending email.
+- `FileMailer` - writes complete MIME messages to files (`.eml` by default) instead of actually sending email.
 - `StubMailer` - keeps messages in memory and doesn't send them.
 - `NullMailer` - does nothing.
 
